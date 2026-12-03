@@ -1,6 +1,6 @@
 //! SigmaOS-apt-listchanges — Debian changelog/news entry parser.
 //!
-//! Inspired by Debian's `apt-listchanges`: parses `changelog`-style entries —
+//! SigmaOS-native component's `apt-listchanges`: parses `changelog`-style entries —
 //! a header `package (version) distribution; urgency=level`, metadata lines
 //! (`Author`, `Date`), a blank line, then `*`-bulleted change items — into
 //! structured records for display/filtering.
