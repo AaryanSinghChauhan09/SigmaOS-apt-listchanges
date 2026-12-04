@@ -21,7 +21,18 @@ pub type ComponentResult<T> = Result<T, ComponentError>;
 
 /// Urgency level of a changelog entry (ordered low→emergency).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Urgency { Low, Medium, High, Emergency, Unknown }
+pub enum Urgency {
+    /// Urgency could not be determined; sorts lowest.
+    Unknown,
+    /// Routine change.
+    Low,
+    /// Normal change.
+    Medium,
+    /// Significant change; review recommended.
+    High,
+    /// Critical fix; install promptly.
+    Emergency,
+}
 
 impl Urgency {
     /// Parse an urgency token (case-insensitive).
@@ -63,7 +74,9 @@ pub fn parse(input: &str) -> ComponentResult<Vec<Entry>> {
     for raw in input.lines() {
         let line = raw.trim_end();
         if let Some(hdr) = parse_header(line) {
-            if let Some(e) = cur.take() { entries.push(e); }
+            if let Some(e) = cur.take() {
+                entries.push(e);
+            }
             cur = Some(hdr);
             in_changes = false;
             continue;
@@ -79,12 +92,18 @@ pub fn parse(input: &str) -> ComponentResult<Vec<Entry>> {
             let item = line.trim_start();
             let item = item.strip_prefix("* ").unwrap_or(item);
             let item = item.strip_prefix('-').map(str::trim_start).unwrap_or(item);
-            if !item.is_empty() { e.changes.push(item.to_string()); }
+            if !item.is_empty() {
+                e.changes.push(item.to_string());
+            }
         }
     }
-    if let Some(e) = cur.take() { entries.push(e); }
+    if let Some(e) = cur.take() {
+        entries.push(e);
+    }
     if entries.is_empty() && !input.trim().is_empty() {
-        return Err(ComponentError::BadHeader(input.lines().next().unwrap_or("").to_string()));
+        return Err(ComponentError::BadHeader(
+            input.lines().next().unwrap_or("").to_string(),
+        ));
     }
     Ok(entries)
 }
@@ -94,20 +113,34 @@ fn parse_header(line: &str) -> Option<Entry> {
     let open = line.find('(')?;
     let close = line[open..].find(')')? + open;
     let pkg = line[..open].trim();
-    if pkg.is_empty() || pkg.contains(char::is_whitespace) { return None; }
+    if pkg.is_empty() || pkg.contains(char::is_whitespace) {
+        return None;
+    }
     let version = line[open + 1..close].trim().to_string();
     let rest = line[close + 1..].trim();
     let (dist, urgency) = match rest.split_once(';') {
         Some((d, u)) => (d.trim().to_string(), extract_urgency(u)),
-        None => (rest.trim_end_matches(';').trim().to_string(), Urgency::Unknown),
+        None => (
+            rest.trim_end_matches(';').trim().to_string(),
+            Urgency::Unknown,
+        ),
     };
-    Some(Entry { package: pkg.to_string(), version, distribution: dist,
-        urgency, author: None, date: None, changes: Vec::new() })
+    Some(Entry {
+        package: pkg.to_string(),
+        version,
+        distribution: dist,
+        urgency,
+        author: None,
+        date: None,
+        changes: Vec::new(),
+    })
 }
 
 fn extract_urgency(s: &str) -> Urgency {
     for tok in s.split(|c: char| c == ',' || c.is_whitespace()) {
-        if let Some(v) = tok.strip_prefix("urgency=") { return Urgency::parse(v); }
+        if let Some(v) = tok.strip_prefix("urgency=") {
+            return Urgency::parse(v);
+        }
     }
     Urgency::Unknown
 }
