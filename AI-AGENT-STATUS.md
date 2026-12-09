@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-apt-listchanges
 - **Description:** Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired).
-- **Implementation:** Rust crate — 2 source file(s), ~342 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~485 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: per-family Debian convention rules in agent status (2026-12-09)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** Add changelog state tracking and renderers (2026-12-09)
+- **Working tree:** clean
 
 ## Connection status
 
