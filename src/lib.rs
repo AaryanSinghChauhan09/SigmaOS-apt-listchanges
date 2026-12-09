@@ -89,7 +89,17 @@ pub fn parse(input: &str) -> ComponentResult<Vec<Entry>> {
         } else if line.trim().is_empty() {
             in_changes = true;
         } else if in_changes {
+            // indented lines continue the previous bullet (Debian
+            // changelog wraps long entries); unindented `*`/`-` lines
+            // and plain lines start new items
+            let indented = raw.starts_with(' ') || raw.starts_with('\t');
             let item = line.trim_start();
+            if indented && !e.changes.is_empty() {
+                let last = e.changes.last_mut().unwrap();
+                last.push(' ');
+                last.push_str(item);
+                continue;
+            }
             let item = item.strip_prefix("* ").unwrap_or(item);
             let item = item.strip_prefix('-').map(str::trim_start).unwrap_or(item);
             if !item.is_empty() {
@@ -117,6 +127,11 @@ fn parse_header(line: &str) -> Option<Entry> {
         return None;
     }
     let version = line[open + 1..close].trim().to_string();
+    // Debian versions always begin with a digit — this rejects change
+    // lines like "* fix crash(foo)" that happen to contain parens
+    if !version.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+        return None;
+    }
     let rest = line[close + 1..].trim();
     let (dist, urgency) = match rest.split_once(';') {
         Some((d, u)) => (d.trim().to_string(), extract_urgency(u)),
@@ -187,6 +202,32 @@ mod tests {
         assert_eq!(Urgency::parse("high"), Urgency::High);
         assert_eq!(Urgency::parse("EMERGENCY"), Urgency::Emergency);
         assert_eq!(Urgency::parse("bogus"), Urgency::Unknown);
+    }
+
+    #[test]
+    fn paren_bullet_is_not_a_header() {
+        // a change line containing parens must not split the entry
+        let log = "pkg (1.0) unstable; urgency=low\n\n\
+                   * fix crash(foo) in parser.\n\
+                   *update(bar) docs.\n";
+        let e = parse(log).unwrap();
+        assert_eq!(e.len(), 1);
+        // "*update(bar)" has no space before '(' — only the digit
+        // guard keeps it from becoming a bogus header
+        assert_eq!(e[0].changes.len(), 2);
+    }
+
+    #[test]
+    fn indented_lines_continue_bullet() {
+        let log = "pkg (1.0) unstable; urgency=low\n\n\
+                   * first part of a long\n  continuation line here.\n\
+                   * second item.\n";
+        let e = parse(log).unwrap();
+        assert_eq!(e[0].changes.len(), 2);
+        assert_eq!(
+            e[0].changes[0],
+            "first part of a long continuation line here."
+        );
     }
 
     #[test]
