@@ -165,6 +165,121 @@ pub fn by_urgency(entries: &[Entry], min: Urgency) -> Vec<&Entry> {
     entries.iter().filter(|e| e.urgency >= min).collect()
 }
 
+// ---------------------------------------------------------------------------
+// State tracking — real apt-listchanges remembers which (package,version)
+// changelog entries have already been shown (`--save`/`--dump` semantics).
+// ---------------------------------------------------------------------------
+
+/// Seen-changelog state: which `(package, version)` entries were displayed.
+#[derive(Debug, Default)]
+pub struct ChangelogState {
+    seen: std::collections::BTreeSet<(String, String)>,
+}
+
+impl ChangelogState {
+    /// Empty state.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Load state from text — one `package version` per line.
+    pub fn parse(text: &str) -> Self {
+        let mut s = Self::new();
+        for line in text.lines() {
+            let mut it = line.split_whitespace();
+            if let (Some(p), Some(v)) = (it.next(), it.next()) {
+                s.seen.insert((p.to_string(), v.to_string()));
+            }
+        }
+        s
+    }
+
+    /// Serialise state (stable order).
+    pub fn render(&self) -> String {
+        let mut out = String::new();
+        for (p, v) in &self.seen {
+            out.push_str(p);
+            out.push(' ');
+            out.push_str(v);
+            out.push('\n');
+        }
+        out
+    }
+
+    /// Entries not yet shown, given this state.
+    pub fn pending<'a>(&self, entries: &'a [Entry]) -> Vec<&'a Entry> {
+        entries
+            .iter()
+            .filter(|e| !self.seen.contains(&(e.package.clone(), e.version.clone())))
+            .collect()
+    }
+
+    /// Record entries as seen.
+    pub fn mark_seen(&mut self, entries: &[Entry]) {
+        for e in entries {
+            self.seen.insert((e.package.clone(), e.version.clone()));
+        }
+    }
+}
+
+/// Text rendering similar to `apt-listchanges` default output:
+/// `pkg (version) [urgency]` header then indented change items.
+pub fn render_text(entries: &[Entry]) -> String {
+    let mut out = String::new();
+    for e in entries {
+        out.push_str(&format!(
+            "{} ({}) [{}]\n",
+            e.package,
+            e.version,
+            urgency_label(e.urgency)
+        ));
+        for c in &e.changes {
+            out.push_str("  * ");
+            out.push_str(c);
+            out.push('\n');
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// One-line-per-entry summary, like `apt-listchanges --summary`.
+pub fn render_summary(entries: &[Entry]) -> String {
+    let mut counts = [0usize; 5];
+    for e in entries {
+        counts[e.urgency as usize] += 1;
+    }
+    let mut out = String::new();
+    for e in entries {
+        out.push_str(&format!(
+            "{} {} {}\n",
+            e.package,
+            e.version,
+            urgency_label(e.urgency)
+        ));
+    }
+    out.push_str(&format!(
+        "{} entries: {} emergency, {} high, {} medium, {} low, {} unknown\n",
+        entries.len(),
+        counts[Urgency::Emergency as usize],
+        counts[Urgency::High as usize],
+        counts[Urgency::Medium as usize],
+        counts[Urgency::Low as usize],
+        counts[Urgency::Unknown as usize],
+    ));
+    out
+}
+
+fn urgency_label(u: Urgency) -> &'static str {
+    match u {
+        Urgency::Unknown => "unknown",
+        Urgency::Low => "low",
+        Urgency::Medium => "medium",
+        Urgency::High => "high",
+        Urgency::Emergency => "emergency",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,5 +349,33 @@ mod tests {
     fn empty_input_ok() {
         assert!(parse("").unwrap().is_empty());
         assert!(parse("   \n\n").unwrap().is_empty());
+    }
+
+    #[test]
+    fn state_tracks_pending() {
+        let e = parse(LOG).unwrap();
+        let mut st = ChangelogState::new();
+        assert_eq!(st.pending(&e).len(), 2);
+        st.mark_seen(&e[..1]);
+        let pend = st.pending(&e);
+        assert_eq!(pend.len(), 1);
+        assert_eq!(pend[0].package, "bash");
+
+        // serialise/parse round-trips
+        let text = st.render();
+        let st2 = ChangelogState::parse(&text);
+        assert_eq!(st2.pending(&e).len(), 1);
+    }
+
+    #[test]
+    fn renderers() {
+        let e = parse(LOG).unwrap();
+        let t = render_text(&e);
+        assert!(t.contains("apt (2.6.1) [medium]"));
+        assert!(t.contains("  * Fix bug in resolver."));
+
+        let s = render_summary(&e);
+        assert!(s.contains("apt 2.6.1 medium"));
+        assert!(s.contains("2 entries: 0 emergency, 0 high, 1 medium, 1 low, 0 unknown"));
     }
 }
