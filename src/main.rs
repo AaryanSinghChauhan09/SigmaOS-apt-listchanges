@@ -14,14 +14,19 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: apt-listchanges [--min low|medium|high|emergency] [--file PATH|-]\n\
+const USAGE: &str = "usage: apt-listchanges [--min low|medium|high|emergency] [--file PATH|-]\n\
          \n\
          Reads a Debian changelog (stdin by default) and prints each\n\
-         entry whose urgency meets the threshold."
-    );
+         entry whose urgency meets the threshold.";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn urgency_name(u: Urgency) -> &'static str {
@@ -37,7 +42,7 @@ fn urgency_name(u: Urgency) -> &'static str {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
+        help();
     }
     let mut min = Urgency::Low;
     let mut file: Option<String> = None;
