@@ -1,6 +1,6 @@
 ---
 name: sigmaos-apt-listchanges-maintenance
-description: Maintain SigmaOS-apt-listchanges (system): Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired).
+description: "Maintain SigmaOS-apt-listchanges (system): Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired)."
 ---
 
 # SigmaOS-apt-listchanges Maintenance & Parity Skill
