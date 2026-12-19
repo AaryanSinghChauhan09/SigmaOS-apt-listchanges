@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![forbid(unsafe_code)]
 //! SigmaOS-apt-listchanges — report changelog entries above an urgency.
 //!
 //! `apt-listchanges [--min LEVEL] [--file PATH|-]` parses Debian
