@@ -4,7 +4,7 @@ Debian changelog/news entry parser: header, metadata, urgency levels, bulleted c
 
 ## Overview
 
-`SigmaOS-apt-listchanges` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-apt-listchanges` — Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired). It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
