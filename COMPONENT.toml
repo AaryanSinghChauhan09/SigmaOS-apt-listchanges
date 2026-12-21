@@ -7,7 +7,7 @@ description = "Debian changelog/news entry parser: header, metadata, urgency lev
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["apt-listchanges", "sigmaos-apt-listchanges"]
 depends_on = []
 
 [maturity]
