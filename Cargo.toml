@@ -2,7 +2,7 @@
 name = "apt-listchanges"
 version = "0.1.0"
 edition = "2021"
-description = "SigmaOS SigmaOS-apt-listchanges component - SigmaOS-native component"
+description = "Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired)."
 license = "GPL-3.0-or-later"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-apt-listchanges"
 
