@@ -4,7 +4,7 @@ Debian changelog/news entry parser: header, metadata, urgency levels, bulleted c
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `apt-listchanges`, `sigmaos-apt-listchanges`
 - **Maturity:** Implemented
 - **Language:** rust
 
