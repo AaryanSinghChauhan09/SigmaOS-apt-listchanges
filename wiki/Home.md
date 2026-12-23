@@ -26,3 +26,10 @@ signed publish via `SigmaOS-pkgs-deb`, HTTPS hosting via
 piuparts/autopkgtest verification — are tracked in `STATUS.md`
 "Debian-track readiness". Fleet release checklist: SigmaOS-meta
 `STATUS.md` "Debian-edition readiness".
+
+## Maintenance & R&D (Debian-like stability)
+
+- Track Debian `apt-listchanges` stable releases and backport safe changelog parsing/urgency semantics compatible with SigmaOS identity.
+- Maintain a compatibility matrix: every changelog field/urgency level vs. Debian reference behavior, with exit-code fidelity notes.
+- Regression watch: run parser tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: deterministic changelog rendering and urgent-change highlight rules for consistent user-facing update notices.
