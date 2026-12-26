@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use apt_listchanges::{
-    by_urgency, parse, render_json, render_summary, ChangelogState, Entry, Urgency,
+    by_urgency, parse, parse_apt_pipeline_debs, render_json, render_summary, ChangelogState, Entry,
+    Urgency, WhichKind,
 };
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
@@ -15,9 +16,9 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-const USAGE: &str = "usage: apt-listchanges [--min LEVEL] [--file PATH|-] [--summary] [--reverse] [--save-seen FILE] [--dump-seen FILE] [--json] [--dry-run] [--version]\n\
+const USAGE: &str = "usage: apt-listchanges [--min LEVEL] [--file PATH|-] [--apt] [--which=news|changelogs|both] [--since VER] [--show-all] [--summary] [--reverse] [--save-seen FILE] [--dump-seen FILE] [--json] [--dry-run] [--version]\n\
          \n\
-         Reads a Debian changelog (stdin by default) and prints each\n\
+         Reads a Debian changelog (or APT Pre-Install-Pkgs pipeline with --apt) and prints each\n\
          entry whose urgency meets the threshold (low|medium|high|emergency; default: low).";
 
 fn usage() -> ! {
@@ -52,6 +53,10 @@ fn main() -> ExitCode {
 
     let mut min = Urgency::Low;
     let mut file: Option<String> = None;
+    let mut apt_mode = false;
+    let mut which = WhichKind::Both;
+    let mut since: Option<String> = None;
+    let mut show_all = false;
     let mut summary = false;
     let mut reverse = false;
     let mut json = false;
@@ -76,6 +81,30 @@ fn main() -> ExitCode {
                     None => usage(),
                 }
             }
+            "--apt" => apt_mode = true,
+            "--which" => {
+                i += 1;
+                let Some(v) = args.get(i) else { usage() };
+                match WhichKind::parse(v) {
+                    Ok(w) => which = w,
+                    Err(e) => return fail(e),
+                }
+            }
+            a if a.starts_with("--which=") => {
+                let v = &a["--which=".len()..];
+                match WhichKind::parse(v) {
+                    Ok(w) => which = w,
+                    Err(e) => return fail(e),
+                }
+            }
+            "--since" => {
+                i += 1;
+                match args.get(i) {
+                    Some(v) => since = Some(v.clone()),
+                    None => usage(),
+                }
+            }
+            "--show-all" => show_all = true,
             "--save-seen" => {
                 i += 1;
                 match args.get(i) {
@@ -127,6 +156,32 @@ fn main() -> ExitCode {
             buf
         }
     };
+
+    if apt_mode {
+        let debs = parse_apt_pipeline_debs(&text);
+        let which_str = match which {
+            WhichKind::News => "news",
+            WhichKind::Changelogs => "changelogs",
+            WhichKind::Both => "both",
+        };
+        if json {
+            let items: Vec<String> = debs.iter().map(|d| format!("\"{d}\"")).collect();
+            println!(
+                "{{\"mode\":\"apt\",\"which\":\"{which_str}\",\"debs\":[{}]}}",
+                items.join(",")
+            );
+        } else {
+            println!(
+                "apt-listchanges --apt ({which_str}): {} .deb(s)",
+                debs.len()
+            );
+            for d in &debs {
+                println!("  {d}");
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
+
     let entries = match parse(&text) {
         Ok(e) => e,
         Err(e) => return fail(e),
@@ -141,7 +196,10 @@ fn main() -> ExitCode {
 
     let mut filtered: Vec<Entry> = by_urgency(&entries, min)
         .into_iter()
-        .filter(|e| save_seen.is_none() || !state.pending(std::slice::from_ref(*e)).is_empty())
+        .filter(|e| {
+            show_all || save_seen.is_none() || !state.pending(std::slice::from_ref(*e)).is_empty()
+        })
+        .filter(|e| since.as_deref().is_none_or(|s| e.version.as_str() > s))
         .cloned()
         .collect();
     if reverse {

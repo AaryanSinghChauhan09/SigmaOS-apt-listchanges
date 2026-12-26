@@ -58,3 +58,39 @@ fn cli_json_summary_seen_state_and_version_aaa() {
     assert!(second.status.success());
     assert!(String::from_utf8_lossy(&second.stdout).contains("\"count\":0"));
 }
+
+#[test]
+fn cli_apt_pipeline_and_which_work_aaa() {
+    // Arrange
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let pipe = std::env::temp_dir().join(format!("sigmaos-listchanges-apt-{nanos}.txt"));
+    fs::write(
+        &pipe,
+        "VERSION 3\nAPT::Architecture=amd64\n\napt 2.9.0 < 2.9.8 /var/cache/apt/archives/apt_2.9.8_amd64.deb\n",
+    )
+    .unwrap();
+    let bin = env!("CARGO_BIN_EXE_apt-listchanges");
+
+    // Act
+    let out = Command::new(bin)
+        .args([
+            "--apt",
+            "--which=news",
+            "--json",
+            "--file",
+            pipe.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    fs::remove_file(&pipe).unwrap();
+
+    // Assert
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"mode\":\"apt\""));
+    assert!(stdout.contains("\"which\":\"news\""));
+    assert!(stdout.contains("apt_2.9.8_amd64.deb"));
+}

@@ -270,6 +270,52 @@ pub fn render_summary(entries: &[Entry]) -> String {
     out
 }
 
+/// Which changelog stream to display (`--which=news|changelogs|both`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhichKind {
+    /// Only NEWS entries.
+    News,
+    /// Only changelog entries.
+    Changelogs,
+    /// Both NEWS and changelogs.
+    Both,
+}
+
+impl WhichKind {
+    /// Parse `--which` value.
+    pub fn parse(raw: &str) -> Result<Self, ComponentError> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "news" => Ok(Self::News),
+            "changelogs" => Ok(Self::Changelogs),
+            "both" => Ok(Self::Both),
+            other => Err(ComponentError::BadHeader(format!(
+                "invalid --which value '{other}'"
+            ))),
+        }
+    }
+}
+
+/// Extract package names and `.deb` paths from APT `Pre-Install-Pkgs` (`VERSION 2`/`3`) stdin.
+pub fn parse_apt_pipeline_debs(input: &str) -> Vec<String> {
+    let mut debs = Vec::new();
+    let mut past_header = false;
+    for raw in input.lines() {
+        let line = raw.trim();
+        if !past_header {
+            if line.is_empty() {
+                past_header = true;
+            }
+            continue;
+        }
+        if let Some(last) = line.split_whitespace().last() {
+            if last.ends_with(".deb") {
+                debs.push(last.to_string());
+            }
+        }
+    }
+    debs
+}
+
 /// Render changelog entries as compact JSON.
 pub fn render_json(entries: &[Entry]) -> String {
     let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
