@@ -270,6 +270,35 @@ pub fn render_summary(entries: &[Entry]) -> String {
     out
 }
 
+/// Render changelog entries as compact JSON.
+pub fn render_json(entries: &[Entry]) -> String {
+    let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    let items: Vec<String> = entries
+        .iter()
+        .map(|e| {
+            let changes = e
+                .changes
+                .iter()
+                .map(|c| format!("\"{}\"", esc(c)))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!(
+                "{{\"package\":\"{}\",\"version\":\"{}\",\"distribution\":\"{}\",\"urgency\":\"{}\",\"changes\":[{}]}}",
+                esc(&e.package),
+                esc(&e.version),
+                esc(&e.distribution),
+                urgency_label(e.urgency),
+                changes
+            )
+        })
+        .collect();
+    format!(
+        "{{\"count\":{},\"entries\":[{}]}}",
+        items.len(),
+        items.join(",")
+    )
+}
+
 fn urgency_label(u: Urgency) -> &'static str {
     match u {
         Urgency::Unknown => "unknown",
