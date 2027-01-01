@@ -89,7 +89,7 @@ Section: utils
 Priority: optional
 Depends: libc6
 Description: Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspir
- Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspir
+ SigmaOS component: Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspir
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
