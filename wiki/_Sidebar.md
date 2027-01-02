@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [apt-listchanges_Wiki](apt-listchanges_Wiki.md) — SigmaOS-apt-listchanges Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-apt-listchanges — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-apt-listchanges — Regression Matrix
 - [SIGMAOS-APT-LISTCHANGES_Wiki](SIGMAOS-APT-LISTCHANGES_Wiki.md) — SigmaOS-SigmaOS-apt-listchanges Component Wiki
 
