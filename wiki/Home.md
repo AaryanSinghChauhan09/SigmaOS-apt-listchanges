@@ -2,34 +2,76 @@
 
 Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired).
 
-## Overview
-
-`SigmaOS-apt-listchanges` — Debian changelog/news entry parser: header, metadata, urgency levels, bulleted changes (apt-listchanges-inspired). It follows the fleet-wide
-engineering principles: single responsibility, fail-fast errors, secure
-defaults, AAA-tested code, and SigmaOS identity only.
+**Status:** Implemented · stability `beta` · rust · GPL-3.0-or-later
 
 ## Component Contract
 
-See `COMPONENT.toml` for the machine-readable contract (`provides`,
-`depends_on`, maturity). See `AGENTS.md` for agent/contributor rules.
+- **Provides:** `apt-listchanges`, `sigmaos-apt-listchanges`
+- **Depends on:** none declared
+- **Test evidence:** `Compiles and passes AAA unit tests; tests/build-deb.sh PASS`
+- **Next milestone:** Hardware and runtime integration
 
-## See Also
+## Overview
 
-- [SigmaOS](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet connector and registry
+`apt-listchanges`-compatible changelog filter for SigmaOS — parses `debian/changelog` text and prints entries whose urgency meets `--min`.
+
+- **Category:** Package Management
+- **Engine:** package_manager
+- **Language:** Rust
+
+## Usage
+
+```sh
+apt-listchanges [--min low|medium|high|emergency] [--file PATH|-]
+```
+
+Reads changelog text from `--file PATH` or stdin; urgency levels are `low < medium < high < emergency`; `--min` sets the reporting threshold.
+
+## Build & Test
+
+```sh
+cargo build
+cargo test
+cargo clippy -- -D warnings
+cargo fmt --check
+```
+
+Tests follow AAA pattern; where the component mirrors a standard Debian
+tool, output is verified byte-identical against the reference
+implementation.
+
+## Packaging
+
+`scripts/build-deb.sh` builds the binary with cargo and packs it as
+`sigmaos-apt-listchanges_<ver>_<arch>.deb` via `dpkg-deb` for the SigmaOS Debian
+overlay (`SigmaOS-pkgs-deb`, suite `trixie-sigmaos`). The binary
+installs as `/usr/bin/sigmaos-apt-listchanges` — deliberately **not** the
+upstream archive name — so it cannot collide with the corresponding
+Debian package. `tests/build-deb.sh` verifies the package. Flags:
+`--debug`, `--output=DIR`, `--version=VER` (default `0.1.0-1` from
+`Cargo.toml`).
 
 ## Debian-track readiness
 
-Ships as a `sigmaos-*` `.deb` in the `trixie-sigmaos` apt overlay
-(`scripts/build-deb.sh`, `deb-lintian` CI gate). Open release gates —
-signed publish via `SigmaOS-pkgs-deb`, HTTPS hosting via
-`SIGMAOS_DEB_REPO_URL`, installed-system `apt install` +
-piuparts/autopkgtest verification — are tracked in `STATUS.md`
-"Debian-track readiness". Fleet release checklist: SigmaOS-meta
-`STATUS.md` "Debian-edition readiness".
+Ships as `sigmaos-apt-listchanges` in the `trixie-sigmaos` apt overlay — open
+release gates (signed publish, HTTPS hosting, installed-system
+verification) are tracked in `STATUS.md` "Debian-track readiness".
 
-## Maintenance & R&D (Debian-like stability)
+## What's next
 
-- Track Debian `apt-listchanges` stable releases and backport safe changelog parsing/urgency semantics compatible with SigmaOS identity.
-- Maintain a compatibility matrix: every changelog field/urgency level vs. Debian reference behavior, with exit-code fidelity notes.
-- Regression watch: run parser tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
-- Research: deterministic changelog rendering and urgent-change highlight rules for consistent user-facing update notices.
+- Declared next milestone: Hardware and runtime integration
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+## See Also
+
+- [SigmaOS-pkgs-deb](https://github.com/AaryanSinghChauhan09/SigmaOS-pkgs-deb) — overlay publish pipeline
+- [SigmaOS-apt](https://github.com/AaryanSinghChauhan09/SigmaOS-apt) — apt front-end
+- [SigmaOS-dpkg](https://github.com/AaryanSinghChauhan09/SigmaOS-dpkg) — dpkg core
+
+## Links
+
+- [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-apt-listchanges)
+- [README](../README.md) · [AGENTS](../AGENTS.md) · [COMPONENT.toml](../COMPONENT.toml)
+- [SigmaOS Fleet Registry](https://github.com/AaryanSinghChauhan09/SigmaOS)
+- [SigmaOS Documentation](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
